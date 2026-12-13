@@ -384,14 +384,20 @@ function HomePageInner() {
             }`}
           >
             <Radio className={`w-3.5 h-3.5 ${sseConnected ? "animate-pulse" : ""}`} />
-            {sseConnected ? "SSE LIVE" : "SSE STANDBY"}
+            {sseConnected
+              ? "SSE LIVE"
+              : backendConnected
+                ? "API CONNECTED"
+                : feedStatus?.last_sync_at
+                  ? "6H AUTO-SYNC SNAPSHOT"
+                  : "SSE STANDBY"}
           </span>
 
           <span className="text-[#575752]">
             Last KEV+EPSS+OSV Sync:{" "}
             <strong className="text-[#141413]">
               {feedStatus?.last_sync_at
-                ? new Date(feedStatus.last_sync_at).toLocaleTimeString()
+                ? new Date(feedStatus.last_sync_at).toLocaleString()
                 : "Pending"}
             </strong>
           </span>
@@ -421,9 +427,10 @@ function HomePageInner() {
         </div>
       </section>
 
-      {!backendConnected && (
+      {!backendConnected && bundles.length <= 4 && (
         <div className="rounded-xl border border-[#f26430] bg-[#f26430]/10 px-4 py-3 text-xs font-mono text-[#b9380c]">
-          FastAPI backend is not reachable at <strong>http://127.0.0.1:8000</strong> — showing 4 offline preview CVEs. Start the backend (<code>cd backend; .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000</code>) to stream real-time 21-day NVD/KEV/OSV feeds, pagination, and LLM solution synthesis.
+          Live API is not connected — displaying built-in baseline CVEs. Configure{" "}
+          <code>NEXT_PUBLIC_API_URL</code> or run the FastAPI backend for live NVD/KEV streaming.
         </div>
       )}
 
@@ -1151,7 +1158,7 @@ function HomePageInner() {
                 <p className="text-xs text-[#575752]">
                   {backendConnected
                     ? "Normalizes package metadata, synthesizes Jinja2 intent & runs 4-stage verification in backend DB."
-                    : "Backend offline: start FastAPI on port 8000 to persist ingested advisories."}
+                    : "Snapshot mode: changes apply in your browser session until a FastAPI backend is connected."}
                 </p>
               </div>
               <button

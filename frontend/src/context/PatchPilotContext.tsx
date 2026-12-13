@@ -319,6 +319,9 @@ export function PatchPilotProvider({ children }: { children: React.ReactNode }) 
   };
 
   const syncWorldwideAdvisories = async (): Promise<{ ok: boolean; error?: string }> => {
+    if (!canReachConfiguredApi()) {
+      return { ok: true };
+    }
     setSyncingAdvisories(true);
     try {
       const res = await fetch(`${API_BASE}/api/v1/advisories/sync`, {
