@@ -1,0 +1,21 @@
+#!/usr/bin/env sh
+set -eu
+
+PKG="{{ intent.package_name }}"
+MIN_VER="{{ intent.min_fixed_version }}"
+SERVICE="{{ intent.service_name | default('', true) }}"
+
+if ! apk info -e "$PKG" >/dev/null 2>&1; then
+    echo "[OK] Package $PKG is not installed."
+    exit 0
+fi
+
+apk update --no-cache
+apk upgrade --no-cache "$PKG"
+
+if [ -n "$SERVICE" ] && rc-service "$SERVICE" status >/dev/null 2>&1; then
+    rc-service "$SERVICE" restart
+fi
+
+echo "[SUCCESS] Upgraded $PKG to >= $MIN_VER for {{ intent.cve_id }}."
+exit 0

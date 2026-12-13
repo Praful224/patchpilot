@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+KEY="{{ intent.sysctl_key }}"
+VALUE="{{ intent.sysctl_value }}"
+CONF_FILE="/etc/sysctl.d/99-patchpilot-{{ intent.cve_id | lower }}.conf"
+BACKUP_FILE="/var/backups/patchpilot-{{ intent.cve_id | lower }}.sysctl.bak"
+
+mkdir -p /var/backups /etc/sysctl.d
+if [[ -f "$CONF_FILE" ]]; then
+    cp -a "$CONF_FILE" "$BACKUP_FILE"
+fi
+
+printf "# Managed by PatchPilot for {{ intent.cve_id }}\n%s = %s\n" "$KEY" "$VALUE" > "$CONF_FILE"
+chmod 0644 "$CONF_FILE"
+sysctl -p "$CONF_FILE"
+
+APPLIED=$(sysctl -n "$KEY")
+if [[ "$APPLIED" != "$VALUE" ]]; then
+    echo "[ERR] Failed to enforce $KEY=$VALUE (observed: $APPLIED)." >&2
+    exit 1
+fi
+
+echo "[SUCCESS] Hardened $KEY=$APPLIED via $CONF_FILE."
+exit 0

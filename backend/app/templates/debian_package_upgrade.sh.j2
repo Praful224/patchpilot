@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PKG="{{ intent.package_name }}"
+MIN_VER="{{ intent.min_fixed_version }}"
+SERVICE="{{ intent.service_name | default('', true) }}"
+
+# 1. Verify package is installed
+if ! dpkg-query -W -f='${Status}' "$PKG" 2>/dev/null | grep -q "install ok installed"; then
+    echo "[OK] Package $PKG is not installed. System not affected."
+    exit 0
+fi
+
+# 2. Check current version using native Debian comparator
+CURRENT_VER=$(dpkg-query -W -f='${Version}' "$PKG")
+if dpkg --compare-versions "$CURRENT_VER" ge "$MIN_VER"; then
+    echo "[OK] $PKG ($CURRENT_VER) already meets minimum safe version ($MIN_VER)."
+    exit 0
+fi
+
+echo "[WARN] Vulnerable $PKG ($CURRENT_VER) detected for {{ intent.cve_id }}. Upgrading to >= $MIN_VER..."
+
+# 3. Non-interactive upgrade preserving existing hardened configs
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq
+apt-get install -y --only-upgrade -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" "$PKG"
+
+# 4. Verify post-upgrade version
+NEW_VER=$(dpkg-query -W -f='${Version}' "$PKG")
+if ! dpkg --compare-versions "$NEW_VER" ge "$MIN_VER"; then
+    echo "[ERR] Upgrade failed to reach $MIN_VER (installed: $NEW_VER)." >&2
+    exit 1
+fi
+
+# 5. Safe service reload if required
+if [[ -n "$SERVICE" ]] && systemctl is-active --quiet "$SERVICE"; then
+    systemctl reload-or-restart "$SERVICE"
+fi
+
+echo "[SUCCESS] Remediated $PKG to $NEW_VER."
+exit 0

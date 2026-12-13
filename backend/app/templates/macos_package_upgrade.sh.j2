@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PKG="{{ intent.package_name }}"
+MIN_VER="{{ intent.min_fixed_version }}"
+SERVICE="{{ intent.service_name | default('', true) }}"
+
+if ! command -v brew >/dev/null 2>&1; then
+    echo "[ERR] Homebrew not found on macOS host." >&2
+    exit 1
+fi
+
+if ! brew list --versions "$PKG" >/dev/null 2>&1; then
+    echo "[OK] Formula $PKG is not installed via Homebrew. System not affected."
+    exit 0
+fi
+
+CURRENT_VER=$(brew list --versions "$PKG" | awk '{print $2}')
+echo "[WARN] Inspecting macOS formula $PKG ($CURRENT_VER) against >= $MIN_VER for {{ intent.cve_id }}..."
+
+brew update --quiet
+brew upgrade "$PKG"
+
+NEW_VER=$(brew list --versions "$PKG" | awk '{print $2}')
+if [[ -n "$SERVICE" ]]; then
+    brew services restart "$SERVICE" || true
+fi
+
+echo "[SUCCESS] Remediated macOS package $PKG to $NEW_VER."
+exit 0

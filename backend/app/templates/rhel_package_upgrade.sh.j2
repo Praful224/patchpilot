@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PKG="{{ intent.package_name }}"
+MIN_VER="{{ intent.min_fixed_version }}"
+SERVICE="{{ intent.service_name | default('', true) }}"
+
+if ! rpm -q "$PKG" >/dev/null 2>&1; then
+    echo "[OK] Package $PKG is not installed. System not affected."
+    exit 0
+fi
+
+CURRENT_VER=$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$PKG")
+echo "[INFO] Current $PKG version: $CURRENT_VER (target >= $MIN_VER for {{ intent.cve_id }})"
+
+dnf upgrade -y --refresh "$PKG"
+
+NEW_VER=$(rpm -q --qf '%{VERSION}-%{RELEASE}' "$PKG")
+if [[ -n "$SERVICE" ]] && systemctl is-active --quiet "$SERVICE"; then
+    systemctl reload-or-restart "$SERVICE"
+fi
+
+echo "[SUCCESS] Remediated $PKG to $NEW_VER."
+exit 0

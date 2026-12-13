@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+:root {
+  --bg-paper: #f5f5f2;
+  --bg-card: #ffffff;
+  --bg-subtle: #ecece7;
+  --ink-primary: #141413;
+  --ink-secondary: #575752;
+  --border-ink: #18181b;
+  --border-soft: #d6d6d0;
+  --accent-orange: #f26430;
+  --accent-blue: #3b82f6;
+  --accent-green: #22b565;
+  --accent-yellow: #f4b728;
+  --accent-purple: #b565d9;
+  --font-display: "Space Grotesk", "Bahnschrift", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Consolas", ui-monospace, monospace;
+}
+
+html,
+body {
+  background-color: var(--bg-paper);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* Editorial thin scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #ecece7;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #b8b8b0;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #787870;
+}
+
+/* Subtle risograph noise texture for Bauhaus geometric accents */
+.riso-grain {
+  background-image: radial-gradient(rgba(20, 20, 19, 0.14) 0.7px, transparent 0.7px);
+  background-size: 4px 4px;
+}

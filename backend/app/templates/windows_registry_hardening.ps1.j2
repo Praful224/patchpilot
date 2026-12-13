@@ -1,0 +1,27 @@
+# Requires PowerShell 5.1+ (Administrator)
+$ErrorActionPreference = 'Stop'
+
+$RegPath = "{{ intent.registry_path }}"
+$RegName = "{{ intent.registry_name }}"
+$RegValue = [int]"{{ intent.registry_value }}"
+$BackupPath = "C:\ProgramData\PatchPilot\backups\{{ intent.cve_id | lower }}.reg.json"
+
+New-Item -ItemType Directory -Path (Split-Path $BackupPath) -Force | Out-Null
+if (-not (Test-Path $RegPath)) {
+    New-Item -Path $RegPath -Force | Out-Null
+}
+
+$existing = Get-ItemProperty -Path $RegPath -Name $RegName -ErrorAction SilentlyContinue
+if ($existing) {
+    $existing | ConvertTo-Json | Set-Content -Path $BackupPath -Encoding UTF8
+}
+
+Set-ItemProperty -Path $RegPath -Name $RegName -Value $RegValue -Type DWord
+$applied = (Get-ItemProperty -Path $RegPath -Name $RegName).$RegName
+if ($applied -ne $RegValue) {
+    Write-Error "[ERR] Failed to apply $RegPath\$RegName=$RegValue"
+    exit 1
+}
+
+Write-Output "[SUCCESS] Hardened Windows registry $RegPath\$RegName = $applied for {{ intent.cve_id }}."
+exit 0
