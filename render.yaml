@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: patchpilot-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: CORS_ORIGINS
+        value: https://praful224.github.io,http://localhost:3000
+      - key: ENABLE_BACKGROUND_FEED_SYNC
+        value: "true"
+      - key: FEED_SYNC_INTERVAL_SECONDS
+        value: "900"

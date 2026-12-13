@@ -6,8 +6,26 @@ import {
   WorldwideAdvisoriesResponse,
 } from "@/types/patchpilot";
 import { buildArtifactsForIntent } from "@/lib/remediation-engine";
+import liveSnapshot from "@/data/live-snapshot.json";
 
-export const DEFAULT_ECOSYSTEMS: EcosystemMeta[] = [
+type SnapshotShape = {
+  generated_at?: string;
+  feed_status?: {
+    status: string;
+    last_sync_at: string | null;
+    last_ingested_count: number;
+    last_updated_count: number;
+    last_error: string | null;
+  };
+  ecosystems?: EcosystemMeta[];
+  bundles?: CveBundle[];
+  audit_logs?: AuditLogEntry[];
+  advisories?: WorldwideAdvisoriesResponse;
+};
+
+const snapshot = liveSnapshot as unknown as SnapshotShape;
+
+const FALLBACK_ECOSYSTEMS: EcosystemMeta[] = [
   { id: "Ubuntu:24.04", label: "Ubuntu 24.04 LTS (Noble)", category: "linux", os_family: "ubuntu", package_manager: "apt / dpkg", cve_count: 2 },
   { id: "Ubuntu:22.04", label: "Ubuntu 22.04 LTS (Jammy)", category: "linux", os_family: "ubuntu", package_manager: "apt / dpkg", cve_count: 2 },
   { id: "Ubuntu:20.04", label: "Ubuntu 20.04 LTS (Focal)", category: "linux", os_family: "ubuntu", package_manager: "apt / dpkg", cve_count: 1 },
@@ -73,7 +91,7 @@ function makeBundle(
   };
 }
 
-export const INITIAL_CVE_BUNDLES: CveBundle[] = [
+const FALLBACK_CVE_BUNDLES: CveBundle[] = [
   makeBundle({
     cve: {
       cve_id: "CVE-2026-21480",
@@ -414,7 +432,7 @@ export const INITIAL_CVE_BUNDLES: CveBundle[] = [
   }),
 ];
 
-export const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [
+const FALLBACK_AUDIT_LOGS: AuditLogEntry[] = [
   {
     id: 1044,
     actor_id: "00000000-0000-0000-0000-000000000002",
@@ -432,7 +450,7 @@ export const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [
 ];
 
 
-export const DEFAULT_WORLDWIDE_ADVISORIES: WorldwideAdvisoriesResponse = {
+const FALLBACK_WORLDWIDE_ADVISORIES: WorldwideAdvisoriesResponse = {
   last_sync_at: null,
   sources: {
     thehackernews: { name: "The Hacker News", category: "Threat News", status: "standby", count: 1 },
@@ -548,3 +566,25 @@ export const DEFAULT_WORLDWIDE_ADVISORIES: WorldwideAdvisoriesResponse = {
     },
   ],
 };
+
+export const DEFAULT_ECOSYSTEMS: EcosystemMeta[] =
+  snapshot.ecosystems && snapshot.ecosystems.length > 0
+    ? snapshot.ecosystems
+    : FALLBACK_ECOSYSTEMS;
+
+export const INITIAL_CVE_BUNDLES: CveBundle[] =
+  snapshot.bundles && snapshot.bundles.length > 0
+    ? snapshot.bundles
+    : FALLBACK_CVE_BUNDLES;
+
+export const INITIAL_AUDIT_LOGS: AuditLogEntry[] =
+  snapshot.audit_logs && snapshot.audit_logs.length > 0
+    ? snapshot.audit_logs
+    : FALLBACK_AUDIT_LOGS;
+
+export const DEFAULT_WORLDWIDE_ADVISORIES: WorldwideAdvisoriesResponse =
+  snapshot.advisories && snapshot.advisories.items?.length > 0
+    ? snapshot.advisories
+    : FALLBACK_WORLDWIDE_ADVISORIES;
+
+export const SNAPSHOT_FEED_STATUS = snapshot.feed_status ?? null;

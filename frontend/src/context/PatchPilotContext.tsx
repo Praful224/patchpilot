@@ -6,6 +6,7 @@ import {
   DEFAULT_WORLDWIDE_ADVISORIES,
   INITIAL_AUDIT_LOGS,
   INITIAL_CVE_BUNDLES,
+  SNAPSHOT_FEED_STATUS,
 } from "@/lib/mock-data";
 import {
   buildArtifactsForIntent,
@@ -22,8 +23,14 @@ import {
   WorldwideAdvisoriesResponse,
 } from "@/types/patchpilot";
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://127.0.0.1:8000";
+const ENV_API_URL = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "";
+const API_BASE = ENV_API_URL || "http://127.0.0.1:8000";
+
+function canReachConfiguredApi(): boolean {
+  if (typeof window === "undefined") return false;
+  if (ENV_API_URL) return true;
+  return window.location.protocol !== "https:";
+}
 
 interface UpdateIntentResult {
   ok: boolean;
@@ -158,13 +165,17 @@ export function PatchPilotProvider({ children }: { children: React.ReactNode }) 
   const [sseConnected, setSseConnected] = useState(false);
   const [syncingFeeds, setSyncingFeeds] = useState(false);
   const [syncingAdvisories, setSyncingAdvisories] = useState(false);
-  const [feedStatus, setFeedStatus] = useState<FeedSyncStatus | null>(null);
+  const [feedStatus, setFeedStatus] = useState<FeedSyncStatus | null>(SNAPSHOT_FEED_STATUS);
   const [advisoriesFeed, setAdvisoriesFeed] = useState<WorldwideAdvisoriesResponse | null>(
     DEFAULT_WORLDWIDE_ADVISORIES
   );
   const [liveEvents, setLiveEvents] = useState<LiveSseEvent[]>([]);
 
   const refreshAll = useCallback(async () => {
+    if (!canReachConfiguredApi()) {
+      setBackendConnected(false);
+      return;
+    }
     try {
       const [cvesRes, ecoRes, auditRes, feedRes, advRes] = await Promise.all([
         fetch(`${API_BASE}/api/v1/cves`, { cache: "no-store" }),
@@ -203,7 +214,11 @@ export function PatchPilotProvider({ children }: { children: React.ReactNode }) 
 
   // Real-Time Server-Sent Events (SSE) Subscription
   useEffect(() => {
-    if (typeof window === "undefined" || typeof EventSource === "undefined") {
+    if (
+      typeof window === "undefined" ||
+      typeof EventSource === "undefined" ||
+      !canReachConfiguredApi()
+    ) {
       return;
     }
 
@@ -268,6 +283,13 @@ export function PatchPilotProvider({ children }: { children: React.ReactNode }) 
   const syncLiveFeeds = async (
     limit = 25
   ): Promise<{ ok: boolean; error?: string; message?: string }> => {
+    if (!canReachConfiguredApi()) {
+      return {
+        ok: true,
+        message:
+          "GitHub Pages uses an automated 6-hourly live CISA KEV + NVD + EPSS + Advisory snapshot. Set NEXT_PUBLIC_API_URL to connect a live FastAPI server.",
+      };
+    }
     setSyncingFeeds(true);
     try {
       const res = await fetch(`${API_BASE}/api/v1/feeds/sync?limit=${limit}`, {

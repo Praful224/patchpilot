@@ -18,7 +18,7 @@ const NAV_ITEMS = [
 export function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { backendConnected, sseConnected } = usePatchPilot();
+  const { backendConnected, sseConnected, feedStatus } = usePatchPilot();
 
   return (
     <header className="px-5 sm:px-10 pt-5">
@@ -55,7 +55,9 @@ export function Navbar() {
               ? "Live SSE Stream • FastAPI"
               : backendConnected
                 ? "FastAPI Connected"
-                : "Offline Fallback Mode"}
+                : feedStatus?.last_sync_at
+                  ? "Live Snapshot (6h Auto-Sync)"
+                  : "Offline Fallback Mode"}
           </span>
         </div>
 

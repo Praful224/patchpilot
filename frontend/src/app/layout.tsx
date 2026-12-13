@@ -2,11 +2,48 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { PatchPilotProvider } from "@/context/PatchPilotContext";
 import { Navbar } from "@/components/Navbar";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "PatchPilot. | Zero-Trust Vulnerability Intelligence & Verified Remediation",
+  metadataBase: new URL(`${SITE_URL}/`),
+  title: {
+    default:
+      "PatchPilot. | Real-Time CVE Intelligence & Verified Patch Remediation",
+    template: "%s | PatchPilot.",
+  },
   description:
-    "Package-first vulnerability prioritization, deterministic Jinja2 remediation synthesis, Firecracker MicroVM 4-stage verification, and Cosign KMS signing.",
+    "Live CISA KEV, NVD 2.0, FIRST EPSS, and OSV.dev vulnerability intelligence with package-first mapping across Ubuntu, Debian, RHEL, Windows, and macOS, plus deterministic remediation scripts.",
+  keywords: [
+    "CVE remediation",
+    "CISA KEV tracker",
+    "EPSS vulnerability prioritization",
+    "Linux patch script",
+    "Ubuntu CVE fix",
+    "Windows PowerShell patch",
+    "Zero-Trust vulnerability management",
+    "PatchPilot",
+  ],
+  alternates: {
+    canonical: "./",
+  },
+  openGraph: {
+    type: "website",
+    url: `${SITE_URL}/`,
+    siteName: "PatchPilot.",
+    title: "PatchPilot. | Real-Time CVE Intelligence & Verified Patch Remediation",
+    description:
+      "Live CISA KEV, NVD 2.0, FIRST EPSS, and OSV.dev vulnerability intelligence with verified Bash & PowerShell remediation scripts.",
+  },
+  twitter: {
+    card: "summary",
+    title: "PatchPilot. | Real-Time CVE Intelligence & Verified Remediation",
+    description:
+      "Package-first vulnerability prioritization across Linux, Windows, macOS, and network appliances.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function RootLayout({
